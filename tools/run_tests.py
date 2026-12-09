@@ -88,8 +88,8 @@ def main():
     ])
 
     if not test_files:
-        print("No Chapel test files found in tests/")
-        sys.exit(0)
+        print("No Chapel test files found in tests/", file=sys.stderr)
+        sys.exit(1)
 
     num_workers = min(len(test_files), os.cpu_count() or 4)
     print(f"Discovered {len(test_files)} Chapel test files. Running with {num_workers} parallel workers...")
