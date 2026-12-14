@@ -30,25 +30,25 @@ def cmd_solve(args):
     cmd = [BIN_PHASOR, "solve", args.raw_file, f"--method={args.method}"]
     if args.json:
         cmd.append(f"--export-json={args.json}")
-    subprocess.run(cmd, cwd=REPO_ROOT)
+    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
 
 
 def cmd_contingency(args):
     ensure_binary()
     cmd = [BIN_PHASOR, "contingency", args.raw_file]
-    subprocess.run(cmd, cwd=REPO_ROOT)
+    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
 
 
 def cmd_estimate(args):
     ensure_binary()
     cmd = [BIN_PHASOR, "estimate", args.raw_file]
-    subprocess.run(cmd, cwd=REPO_ROOT)
+    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
 
 
 def cmd_dynamic(args):
     ensure_binary()
     cmd = [BIN_PHASOR, "dynamic", args.raw_file]
-    subprocess.run(cmd, cwd=REPO_ROOT)
+    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
 
 
 def cmd_dispatch(args):
@@ -56,7 +56,7 @@ def cmd_dispatch(args):
     cmd = [BIN_PHASOR, "dispatch", args.raw_file, f"--demand={args.demand}"]
     if args.security:
         cmd.append("--security")
-    subprocess.run(cmd, cwd=REPO_ROOT)
+    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
 
 
 def cmd_test(_args):
