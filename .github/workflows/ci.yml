@@ -48,3 +48,4 @@ jobs:
       - name: Execute Python Telemetry Tests
         run: |
           python3 python/pmu_stream_emulator.py 0.2
+          python3 tools/test_cli_status.py
