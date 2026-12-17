@@ -106,6 +106,12 @@ def main():
     p_test.set_defaults(func=cmd_test)
 
     args = parser.parse_args()
+    # Native execution stays rooted at the checkout, but user paths originate
+    # from the caller's working directory.
+    if hasattr(args, "raw_file"):
+        args.raw_file = os.path.join(os.getcwd(), args.raw_file)
+    if getattr(args, "json", None):
+        args.json = os.path.join(os.getcwd(), args.json)
     args.func(args)
 
 

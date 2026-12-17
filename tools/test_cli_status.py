@@ -19,8 +19,8 @@ class CliExitCodeTests(unittest.TestCase):
             shutil.copyfile(cli, wrapper)
             native = workspace / "bin" / "phasor"
             native.write_text(
-                f"#!{sys.executable}\nimport sys\n"
-                "if sys.argv[2] == 'bad.raw':\n"
+                f"#!{sys.executable}\nimport sys\nfrom pathlib import Path\n"
+                "if Path(sys.argv[2]).name == 'bad.raw':\n"
                 "    print('invalid RAW input', file=sys.stderr)\n"
                 "    raise SystemExit(7)\n",
                 encoding="utf-8",
@@ -41,6 +41,43 @@ class CliExitCodeTests(unittest.TestCase):
                 capture_output=True, text=True, check=False,
             )
             self.assertEqual(success.returncode, 0, success.stderr)
+
+
+    def test_paths_are_relative_to_invocation_directory(self):
+        cli = Path(__file__).resolve().parents[1] / "python" / "phasor_cli.py"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = root / "checkout"
+            (checkout / "python").mkdir(parents=True)
+            (checkout / "bin").mkdir()
+            wrapper = checkout / "python" / cli.name
+            shutil.copyfile(cli, wrapper)
+            work = root / "caller"
+            work.mkdir()
+            (work / "local sample.raw").write_text("caller input", encoding="utf-8")
+            (checkout / "local sample.raw").write_text("incorrect decoy", encoding="utf-8")
+            native = checkout / "bin" / "phasor"
+            native.write_text(
+                f"#!{sys.executable}\nimport sys\nfrom pathlib import Path\n"
+                "contents = Path(sys.argv[2]).read_text()\n"
+                "print(contents)\n"
+                "for option in sys.argv[3:]:\n"
+                "    if option.startswith('--export-json='):\n"
+                "        Path(option.split('=', 1)[1]).write_text(contents)\n",
+                encoding="utf-8",
+            )
+            native.chmod(0o755)
+            for command in ("solve", "contingency", "estimate", "dynamic", "dispatch"):
+                with self.subTest(command=command):
+                    args = ["--json", "caller result.json"] if command == "solve" else []
+                    process = subprocess.run(
+                        [sys.executable, str(wrapper), command, "local sample.raw", *args],
+                        cwd=work, capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(process.returncode, 0, process.stderr)
+                    self.assertEqual(process.stdout.strip(), "caller input")
+            self.assertEqual((work / "caller result.json").read_text(), "caller input")
+            self.assertFalse((checkout / "caller result.json").exists())
 
 
 if __name__ == "__main__":
