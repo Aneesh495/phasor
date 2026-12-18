@@ -16,14 +16,23 @@ BIN_PHASOR = os.path.join(REPO_ROOT, "bin", "phasor")
 
 def ensure_binary():
     """Verifies that the compiled Chapel phasor binary is ready."""
-    if not os.path.exists(BIN_PHASOR):
-        print("phasor binary not found. Compiling...")
-        cmd = ["make", "phasor"]
-        res = subprocess.run(cmd, cwd=REPO_ROOT)
-        if res.returncode != 0:
-            print("Error: Compilation failed.")
-            sys.exit(1)
+    def usable():
+        return os.path.isfile(BIN_PHASOR) and os.access(BIN_PHASOR, os.X_OK)
 
+    if os.path.exists(BIN_PHASOR):
+        if not usable():
+            sys.exit(f"Error: Phasor binary is not an executable file: {BIN_PHASOR}")
+        return
+
+    print("phasor binary not found. Compiling...")
+    try:
+        res = subprocess.run(["make", "phasor"], cwd=REPO_ROOT)
+    except OSError as error:
+        sys.exit(f"Error: Could not start the Phasor build: {error.strerror}")
+    if res.returncode != 0:
+        sys.exit("Error: Compilation failed.")
+    if not usable():
+        sys.exit(f"Error: Phasor build did not produce an executable: {BIN_PHASOR}")
 
 def cmd_solve(args):
     ensure_binary()

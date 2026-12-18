@@ -80,5 +80,26 @@ class CliExitCodeTests(unittest.TestCase):
             self.assertFalse((checkout / "caller result.json").exists())
 
 
+    def test_successful_build_that_does_not_create_cli_reports_the_problem(self):
+        cli = Path(__file__).resolve().parents[1] / "python" / "phasor_cli.py"
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory)
+            (checkout / "python").mkdir()
+            (checkout / "bin").mkdir()
+            wrapper = checkout / "python" / cli.name
+            shutil.copyfile(cli, wrapper)
+            # Simulate a successful build that produces no usable binary.
+            for produce in (":", "touch bin/phasor"):
+                with self.subTest(produce=produce):
+                    (checkout / "Makefile").write_text(f"phasor:\n\t@{produce}\n")
+                    process = subprocess.run(
+                        [sys.executable, str(wrapper), "solve", "mock.raw"],
+                        cwd=checkout, capture_output=True, text=True, check=False, timeout=10,
+                    )
+                    self.assertEqual(process.returncode, 1, process.stderr)
+                    self.assertIn("build did not produce an executable", process.stderr)
+                    self.assertNotIn("Traceback", process.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
