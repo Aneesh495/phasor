@@ -34,30 +34,36 @@ def ensure_binary():
     if not usable():
         sys.exit(f"Error: Phasor build did not produce an executable: {BIN_PHASOR}")
 
+def command_status(command):
+    """Translate a signaled child to the conventional shell exit status."""
+    status = subprocess.run(command, cwd=REPO_ROOT).returncode
+    return 128 - status if status < 0 else status
+
+
 def cmd_solve(args):
     ensure_binary()
     cmd = [BIN_PHASOR, "solve", args.raw_file, f"--method={args.method}"]
     if args.json:
         cmd.append(f"--export-json={args.json}")
-    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
+    raise SystemExit(command_status(cmd))
 
 
 def cmd_contingency(args):
     ensure_binary()
     cmd = [BIN_PHASOR, "contingency", args.raw_file]
-    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
+    raise SystemExit(command_status(cmd))
 
 
 def cmd_estimate(args):
     ensure_binary()
     cmd = [BIN_PHASOR, "estimate", args.raw_file]
-    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
+    raise SystemExit(command_status(cmd))
 
 
 def cmd_dynamic(args):
     ensure_binary()
     cmd = [BIN_PHASOR, "dynamic", args.raw_file]
-    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
+    raise SystemExit(command_status(cmd))
 
 
 def cmd_dispatch(args):
@@ -65,14 +71,13 @@ def cmd_dispatch(args):
     cmd = [BIN_PHASOR, "dispatch", args.raw_file, f"--demand={args.demand}"]
     if args.security:
         cmd.append("--security")
-    raise SystemExit(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
+    raise SystemExit(command_status(cmd))
 
 
 def cmd_test(_args):
     print("Executing comprehensive Chapel test harness...")
     cmd = [sys.executable, os.path.join(REPO_ROOT, "tools", "run_tests.py")]
-    res = subprocess.run(cmd, cwd=REPO_ROOT)
-    sys.exit(res.returncode)
+    sys.exit(command_status(cmd))
 
 
 def main():
