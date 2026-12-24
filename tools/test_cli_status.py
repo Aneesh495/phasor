@@ -43,6 +43,21 @@ class CliExitCodeTests(unittest.TestCase):
             self.assertEqual(success.returncode, 0, success.stderr)
 
 
+    def test_signal_exit_is_forwarded_as_shell_convention(self):
+        cli = Path(__file__).resolve().parents[1] / "python" / "phasor_cli.py"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "python").mkdir()
+            (root / "bin").mkdir()
+            wrapper = root / "python" / cli.name
+            shutil.copyfile(cli, wrapper)
+            native = root / "bin" / "phasor"
+            native.write_text(f"#!{sys.executable}\nimport os, signal\nos.kill(os.getpid(),signal.SIGTERM)\n")
+            native.chmod(0o755)
+            proc = subprocess.run([sys.executable, str(wrapper), "solve", "sample.raw"],
+                                  capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 143, proc.stderr)
+
     def test_paths_are_relative_to_invocation_directory(self):
         cli = Path(__file__).resolve().parents[1] / "python" / "phasor_cli.py"
         with tempfile.TemporaryDirectory() as directory:
